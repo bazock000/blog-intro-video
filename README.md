@@ -18,3 +18,4 @@ npx remotion render BlogIntro out/blog-intro.mp4
 | # | 対象記事 | 成果物 | 尺 |
 |---|----------|--------|----|
 | 1 | 無料のAIだけでブログ記事を作る仕組みを作ってみた（2026-12-02） | out/blog-intro.mp4 | 30秒 / 1920×1080 |
+| 2 | 12月に終わるAIモデル一覧：GPT-5とo3は12月11日まで、Sonnet 4.5は終了済み | out/ai-models-retiring.mp4 | 30秒 / 1920×1080 |

@@ -29,6 +29,9 @@
 
 ### 技術（Remotion）
 - プロジェクト: このリポジトリ。1920×1080 / 30fps が既定。
+- **役割分担（2026-12-10 更新）**: 構成とコードは **Antigravity（agy）**、レンダリングは **Muse の VM**、検証と受け渡しは銀次。**GitHub Actions でのレンダリングは廃止**した（このプロジェクトでは使わない）。
+- **Antigravity には、実装前に Remotion Best Practices を読み込ませる**: `~/.claude/skills/remotion-best-practices/SKILL.md` と、そのルーティング先（特に `remotion-markup/REFERENCE.md`）を読んでから書かせる。ブリーフに明記する。
+- **レンダリングは Muse の VM で書き出す**。実測（2026-12-10、動画#2）: 30秒・1920×1080・900フレームで約69秒、静止画1枚は約12秒。この規模なら VM で十分回る。
 - **禁止**: `npx remotion render` に `--browser-executable=/opt/meta-chromium/chrome` を付けない。Museブラウザ用のChromiumは起動を拒否される。
 - レンダリング前に一度だけ `npx remotion browser ensure` を実行し、Remotion専用の Chrome Headless Shell を使う。
 - 本番レンダリングの前に、必ず静止画（still）で中間フレームと最終フレームを確認する。
@@ -40,27 +43,35 @@
 
 ## 3. 作業手順
 
-1. **対象記事を決める**: タイトル / 公開URL / 公開日 / アイキャッチ / 要点3つ を記事ファイルから抜き出す。要点は記事の見出しと要点（quick-facts）から取る。
-2. **構成を作る**（30秒 = 900フレーム @30fps の既定構成）:
-   - Scene 1 (0–5秒): アイキャッチ背景 + 記事タイトル + ブログ名・日付。**アニメーションは使わず、1フレーム目から全情報を表示する**（1フレーム目がサムネイルになるため）
-   - Scene 2 (5–11秒): 要点1（一番のフック）
-   - Scene 3 (11–18秒): 要点2（仕組み・全体像をカードで）
-   - Scene 4 (18–24秒): 要点3（決め方・方針をカード3枚で）
-   - Scene 5 (24–30秒): アイキャッチ + 「全文はブログで」 + 記事URL
-3. **実装する**: `src/BlogIntro.tsx` のようなコンポーネントを作り、`src/Root.tsx` に `Composition` を登録する。シーンは `Sequence` で区切る。**Scene 1 の表示パーツには spring / interpolate 等のアニメーションを付けない**（静止画として完成した状態で実装する）。アニメーションは Scene 2 以降で使う。
-4. **静止画で確認する**:
+1. **対象記事を決める**: タイトル / 公開URL / 公開日 / アイキャッチ（あれば）/ 要点3つ を記事から抜き出す。要点は記事の見出しと要点から取る。
+2. **ブリーフを作る**: `briefs/<連番>-<slug>.md` に、対象記事・成果物・仕様・構成・禁止事項を書く。冒頭に「Remotion Best Practices（`~/.claude/skills/remotion-best-practices/SKILL.md` と remotion-markup の REFERENCE）を読んでから実装すること」と「このドキュメント（RULES_AND_WORKFLOW.md）を読むこと」を必ず入れる。
+   - 構成（30秒 = 900フレーム @30fps の既定）:
+     - Scene 1 (0–5秒): 記事タイトル + ブログ名。**アニメーションは使わず、1フレーム目から全情報を表示する**（1フレーム目がサムネイルになるため）
+     - Scene 2 (5–11秒): 要点1（一番のフック）
+     - Scene 3 (11–18秒): 要点2（全体像・タイムライン等をカードで）
+     - Scene 4 (18–24秒): 要点3（注意点・決め方をカード3枚で）
+     - Scene 5 (24–30秒): 「全文はブログで」 + 記事URL + ブログ名
+3. **Antigravity に実装させる**: 作業ディレクトリはこのリポジトリ。実行前に `agy usage` で週間枠を確認する。
+   ```bash
+   export PATH="$HOME/.local/bin:$PATH"; export GEMINI_FORCE_FILE_STORAGE=true
+   agy --print "briefs/<ブリーフ> を読んで、その指示どおりに作業してください。最初に指定された Remotion Best Practices を必ず読んでから実装してください。成果物は <新規コンポーネント> の実装と src/Root.tsx への Composition 登録です。レンダリングは不要です。実装はファイル全体を一気に書き切る進め方でお願いします。完了したら、作成したファイルとコンポジションIDを短く報告してください。" --dangerously-skip-permissions
+   ```
+   - 既存の Composition は消さない。**Scene 1 の表示パーツには spring / interpolate 等のアニメーションを付けない**（静止画として完成した状態で実装する）。アニメーションは Scene 2 以降で使う。
+   - agy の成果物は銀次が読み直し、ルール違反（Scene 1 のアニメーション、上部タイムバー、記事にない数字）がないか確認する。
+4. **静止画で確認する（VM）**:
    - `npx remotion still <CompositionId> out/frame-0.png --frame=0` — **サムネイル確認用**。1フレーム目でタイトル等の情報が完全に表示されていること
    - `npx remotion still <CompositionId> out/frame-mid.png --frame=<中間>`
    - `npx remotion still <CompositionId> out/frame-end.png --frame=<終盤>`
    - 文字化け・はみ出し・カードの欠けがないか目視する。問題があれば直して再確認。
-5. **レンダリングする**: `npx remotion render <CompositionId> out/<名前>.mp4`
-6. **記録する**: `docs/WORKLOG.md` に、日付・対象記事・成果物・確認結果を1行〜数行で追記する。
+5. **レンダリングする（VM）**: `npx remotion render <CompositionId> out/<名前>.mp4`（GitHub Actions は使わない）。所要時間を測り、`ffprobe` で尺・解像度・コーデックを確認する。
+6. **記録する**: `docs/WORKLOG.md` に、日付・対象記事・成果物・確認結果・所要時間を追記する。コードとドキュメントは GitHub に push し、スペースの2文書も同期する。
 7. **報告する**: 動画ファイルを添付し、対象記事・尺・解像度を添えて みつさん に渡す。
 
 ## 4. ファイル構成
 
 ```
 src/        Remotionコンポーネント（Root.tsx がComposition登録）
+briefs/     Antigravity へ渡すブリーフ
 public/     アイキャッチ等の静的素材（staticFile() で参照）
 docs/       このファイルと WORKLOG.md
 out/        レンダリング成果物（Git管理外）
@@ -72,3 +83,5 @@ out/        レンダリング成果物（Git管理外）
 - `Sequence` 内の `useCurrentFrame()` はシーン先頭が 0 になる。アニメーションの開始フレームはシーン内相対で考える。
 - カードを横並びにする場合、spring の開始をずらすと静止画確認時点で未表示のカードがある。確認フレームは全カード表示後に取る。
 - 動画の1フレーム目はプラットフォーム側でサムネイルとして使われる。Scene 1 にアニメーションを入れると、タイトルが薄い・ずれた状態がサムネイルになってしまうため、Scene 1 は常に静止画として完成させる。
+- VMレンダリングの所要時間の目安（2026-12-10 実測）: 30秒・1920×1080 で約69秒。数分級の長い動画では VM のコア数（1.5コア）が効いてくるため、その場合は別途相談する（分割レンダリング等）。短い紹介動画は VM で問題なし。
+- Antigravity の週間枠に注意。大きな実行は小さく区切り、実行前に `agy usage` で残量を確認する。
