@@ -24,21 +24,18 @@ const useFade = (start: number, end: number, outStart?: number, outEnd?: number)
 };
 
 const Scene1: React.FC = () => {
-  const frame = useCurrentFrame();
-  const {fps} = useVideoConfig();
-  const s = spring({frame, fps, config: {damping: 100, stiffness: 110}});
-  const y = interpolate(s, [0, 1], [70, 0]);
-  const subO = useFade(28, 48);
+  // ルール: 1シーン目はアニメーションを使わない（1フレーム目がサムネイルになるため、
+  // タイトル等の情報を1フレーム目から完全に表示する）。docs/RULES_AND_WORKFLOW.md 参照。
   return (
     <AbsoluteFill style={{fontFamily: FONT, backgroundColor: NAVY}}>
       <Img src={staticFile('eyecatch.png')} style={{width: '100%', height: '100%', objectFit: 'cover', opacity: 0.32}} />
       <AbsoluteFill style={{background: 'linear-gradient(120deg, rgba(12,29,48,0.92), rgba(18,53,80,0.78))', justifyContent: 'center', padding: '0 140px'}}>
-        <div style={{color: CYAN, fontSize: 34, fontWeight: 700, letterSpacing: '0.18em', opacity: s}}>AI × BLOG AUTOMATION</div>
-        <div style={{marginTop: 28, color: '#fff', fontSize: 92, fontWeight: 800, lineHeight: 1.35, opacity: s, transform: `translateY(${y}px)`}}>
+        <div style={{color: CYAN, fontSize: 34, fontWeight: 700, letterSpacing: '0.18em'}}>AI × BLOG AUTOMATION</div>
+        <div style={{marginTop: 28, color: '#fff', fontSize: 92, fontWeight: 800, lineHeight: 1.35}}>
           無料のAIだけで<br />ブログ記事を作る<br />仕組みを作ってみた
         </div>
-        <div style={{marginTop: 36, color: '#d6e4ed', fontSize: 40, opacity: subO}}>荒木茂今日のニュース ｜ 2026年12月2日</div>
-        <div style={{marginTop: 28, width: 160, height: 8, borderRadius: 4, backgroundColor: ORANGE, transform: `scaleX(${s})`, transformOrigin: 'left'}} />
+        <div style={{marginTop: 36, color: '#d6e4ed', fontSize: 40}}>荒木茂今日のニュース ｜ 2026年12月2日</div>
+        <div style={{marginTop: 28, width: 160, height: 8, borderRadius: 4, backgroundColor: ORANGE}} />
       </AbsoluteFill>
     </AbsoluteFill>
   );
